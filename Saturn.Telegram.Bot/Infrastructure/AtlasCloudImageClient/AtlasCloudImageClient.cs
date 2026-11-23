@@ -8,9 +8,9 @@ namespace Saturn.Bot.Service.Infrastructure.AtlasCloudImageClient;
 
 public class AtlasCloudImageClient
 {
-    private const string TextToImageModel = "openai/gpt-image-2.5-flare/text-to-image";
+    private const string TextToImageModel = "openai/gpt-image-2.6-flare/text-to-image";
     private const string TextToImageFallbackModel = "bytedance/seedream-v5.0-flash/text-to-image";
-    private const string EditModel = "google/nano-banana/edit-developer";
+    private const string EditModel = "openai/gpt-image-2.6-flare/edit";
     private const string EditFallbackModel = "bytedance/seedream-v5.0-flash/edit";
     private const string ImageToVideoModel = "xai/grok-imagine-video-v1.5-lite-developer/image-to-video";
     private const string ImageToVideoFallbackModel = "bytedance/seedance-2.0-fast/image-to-video";
@@ -58,7 +58,7 @@ public class AtlasCloudImageClient
                 model = EditModel,
                 prompt,
                 images,
-                enable_base64_output = true
+                size = "auto"
             },
             EditFallbackModel,
             new
