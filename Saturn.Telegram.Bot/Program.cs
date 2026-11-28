@@ -20,7 +20,7 @@ builder.Logging.AddTelegramLogger(opts =>
     var loggingChatId = builder.Configuration.GetSectionOrThrow("LOG_CHAT_ID").ParseLong();
     opts.TelegramLoggingChatId = loggingChatId;
     opts.MinimumLevel = LogLevel.Error;
-    opts.AddFilter(AtlasCloudCostLog.Category, LogLevel.Information);
+    opts.AddFilter(AtlasCloudCostLogger.Category, LogLevel.Information);
 });
 
 builder.Services.AddSaturnContext(builder.Configuration);

@@ -20,13 +20,13 @@ public class AtlasCloudImageClient
 
     private readonly HttpClient _httpClient;
     private readonly ILogger<AtlasCloudImageClient> _logger;
-    private readonly ILogger _costLogger;
+    private readonly AtlasCloudCostLogger _costLogger;
 
-    public AtlasCloudImageClient(HttpClient httpClient, ILogger<AtlasCloudImageClient> logger, ILoggerFactory loggerFactory)
+    public AtlasCloudImageClient(HttpClient httpClient, ILogger<AtlasCloudImageClient> logger, AtlasCloudCostLogger costLogger)
     {
         _httpClient = httpClient;
         _logger = logger;
-        _costLogger = loggerFactory.CreateLogger(AtlasCloudCostLog.Category);
+        _costLogger = costLogger;
     }
 
     public Task<byte[]> GenerateImageAsync(string prompt, Action<string>? onStatusChanged = null) =>
@@ -220,7 +220,7 @@ public class AtlasCloudImageClient
 
             if (status is "completed" or "succeeded")
             {
-                LogCost(data, predictionId, model);
+                await LogCostAsync(data, model, "image", CancellationToken.None);
                 var output = GetFirstOutput(data, predictionId, "изображения");
                 return await ReadImageOutputAsync(output);
             }
@@ -284,7 +284,7 @@ public class AtlasCloudImageClient
 
             if (status is "completed" or "succeeded")
             {
-                LogCost(data, predictionId, model);
+                await LogCostAsync(data, model, "video", cancellationToken);
                 var videoUrl = GetFirstOutput(data, predictionId, "видео");
 
                 var videoResponse = await _httpClient.GetAsync(videoUrl, cancellationToken);
@@ -296,16 +296,16 @@ public class AtlasCloudImageClient
         }
     }
 
-    private void LogCost(JsonElement data, string predictionId, string model)
+    private async Task LogCostAsync(JsonElement data, string model, string kind, CancellationToken cancellationToken)
     {
         var price = ReadPrice(data);
         if (price == null)
         {
-            _costLogger.LogWarning("{Model}: cost not reported (prediction {PredictionId})", model, predictionId);
+            _costLogger.LogCostNotReported(model, kind);
             return;
         }
 
-        _costLogger.LogInformation("{Model}: {Cost:F6} USD (prediction {PredictionId})", model, price.Value, predictionId);
+        await _costLogger.LogCostAsync(model, price.Value, kind, cancellationToken);
     }
 
     private static decimal? ReadPrice(JsonElement data)

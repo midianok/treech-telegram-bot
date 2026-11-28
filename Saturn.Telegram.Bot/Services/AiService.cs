@@ -25,18 +25,18 @@ public class AiService : IAiService
     private readonly ChatClient _chatClient;
     private readonly AtlasCloudImageClient _atlasCloudImageClient;
     private readonly ILogger<AiService> _logger;
-    private readonly ILogger _costLogger;
+    private readonly AtlasCloudCostLogger _costLogger;
 
     public AiService(
         ChatClient chatClient,
         AtlasCloudImageClient atlasCloudImageClient,
-        ILogger<AiService> logger,
-        ILoggerFactory loggerFactory)
+        AtlasCloudCostLogger costLogger,
+        ILogger<AiService> logger)
     {
         _chatClient = chatClient;
         _atlasCloudImageClient = atlasCloudImageClient;
+        _costLogger = costLogger;
         _logger = logger;
-        _costLogger = loggerFactory.CreateLogger(AtlasCloudCostLog.Category);
     }
 
     private static bool HasImageContent(IList<ChatMessage> messages) =>
@@ -59,7 +59,7 @@ public class AiService : IAiService
             var stopwatch = Stopwatch.StartNew();
             var result = await _chatClient.CompleteChatAsync(messages, CreateOptions(), сancellationToken);
             var cost = LogCompletion(result.Value, 0, stopwatch.Elapsed);
-            _costLogger.LogInformation("{Model}: {Cost:F6} USD (estimated, 1 iteration)", result.Value.Model, cost);
+            await _costLogger.LogCostAsync(result.Value.Model, cost, "text, estimated, 1 iteration", сancellationToken);
             return result.Value.Content.FirstOrDefault()?.Text ?? throw new AiEmptyResponseException();
         }
         catch (ClientResultException ex) when (ex.Status == 400)
@@ -114,7 +114,7 @@ public class AiService : IAiService
                         _logger.LogWarning("AI answer cut off by the output limit of {Limit} tokens", MaxOutputTokens);
                     }
 
-                    _costLogger.LogInformation("{Model}: {Cost:F6} USD (estimated, {Iterations} iterations)", completion.Model, totalCost, iteration + 1);
+                    await _costLogger.LogCostAsync(completion.Model, totalCost, $"text, estimated, {iteration + 1} iterations", сancellationToken);
 
                     var text = completion.Content.FirstOrDefault()?.Text ?? throw new AiEmptyResponseException();
                     return new AiChatResult(text, calledTools);

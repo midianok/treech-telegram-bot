@@ -3,6 +3,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OpenAI;
 using OpenAI.Chat;
+using Saturn.Bot.Service.Infrastructure;
+using Saturn.Bot.Service.Infrastructure.AtlasCloudBillingClient;
 using Saturn.Bot.Service.Infrastructure.AtlasCloudImageClient;
 using Saturn.Bot.Service.Infrastructure.CurrencyClient;
 using Saturn.Bot.Service.Infrastructure.NewsClient;
@@ -46,6 +48,14 @@ public static class ServiceCollectionsExtensions
             x.BaseAddress = new Uri("https://api.atlascloud.ai/");
             x.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", apiKey);
             x.Timeout = TimeSpan.FromMinutes(5);
+        });
+
+        serviceCollection.AddHttpClient<AtlasCloudBillingClient>(x =>
+        {
+            var apiKey = configuration.GetSectionOrThrow("ATLAS_CLOUD_API_KEY");
+            x.BaseAddress = new Uri("https://api.atlascloud.ai/");
+            x.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", apiKey);
+            x.Timeout = TimeSpan.FromSeconds(5);
         });
 
         serviceCollection.AddHttpClient<WeatherClient>(x =>
@@ -96,6 +106,7 @@ public static class ServiceCollectionsExtensions
             .AddSingleton<IChatTool, WikipediaChatTool>()
             .AddSingleton<IChatTool, NewsChatTool>()
             .AddSingleton<IAiService, AiService>()
+            .AddSingleton<AtlasCloudCostLogger>()
             .AddSingleton<IGenerationProgressService, GenerationProgressService>()
             .AddSingleton<IChatCachedRepository, ChatCachedRepository>()
             .AddSingleton<IMessageRepository, MessageRepository>()
