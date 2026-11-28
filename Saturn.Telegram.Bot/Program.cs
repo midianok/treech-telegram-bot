@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Saturn.Bot.Service.Extensions;
+using Saturn.Bot.Service.Infrastructure;
 using Saturn.Telegram.Db;
 using Saturn.Telegram.Db.Extensions;
 using Saturn.Telegram.Lib.Extensions;
@@ -19,6 +20,7 @@ builder.Logging.AddTelegramLogger(opts =>
     var loggingChatId = builder.Configuration.GetSectionOrThrow("LOG_CHAT_ID").ParseLong();
     opts.TelegramLoggingChatId = loggingChatId;
     opts.MinimumLevel = LogLevel.Error;
+    opts.AddFilter(AtlasCloudCostLog.Category, LogLevel.Information);
 });
 
 builder.Services.AddSaturnContext(builder.Configuration);

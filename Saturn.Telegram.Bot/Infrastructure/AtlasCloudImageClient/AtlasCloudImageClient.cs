@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -19,11 +20,13 @@ public class AtlasCloudImageClient
 
     private readonly HttpClient _httpClient;
     private readonly ILogger<AtlasCloudImageClient> _logger;
+    private readonly ILogger _costLogger;
 
-    public AtlasCloudImageClient(HttpClient httpClient, ILogger<AtlasCloudImageClient> logger)
+    public AtlasCloudImageClient(HttpClient httpClient, ILogger<AtlasCloudImageClient> logger, ILoggerFactory loggerFactory)
     {
         _httpClient = httpClient;
         _logger = logger;
+        _costLogger = loggerFactory.CreateLogger(AtlasCloudCostLog.Category);
     }
 
     public Task<byte[]> GenerateImageAsync(string prompt, Action<string>? onStatusChanged = null) =>
@@ -140,7 +143,7 @@ public class AtlasCloudImageClient
 
         _logger.LogInformation("AtlasCloud video prediction {PredictionId} started (model {Model})", predictionId, model);
 
-        return await PollVideoResultAsync(predictionId, onStatusChanged, cancellationToken);
+        return await PollVideoResultAsync(predictionId, model, onStatusChanged, cancellationToken);
     }
 
     private async Task<byte[]> ExecuteImageWithFallbackAsync(
@@ -192,10 +195,10 @@ public class AtlasCloudImageClient
 
         _logger.LogInformation("AtlasCloud image prediction {PredictionId} started (model {Model})", predictionId, model);
 
-        return await PollImageResultAsync(predictionId, onStatusChanged);
+        return await PollImageResultAsync(predictionId, model, onStatusChanged);
     }
 
-    private async Task<byte[]> PollImageResultAsync(string predictionId, Action<string>? onStatusChanged)
+    private async Task<byte[]> PollImageResultAsync(string predictionId, string model, Action<string>? onStatusChanged)
     {
         var deadline = DateTime.UtcNow + ImageTimeout;
 
@@ -217,6 +220,7 @@ public class AtlasCloudImageClient
 
             if (status is "completed" or "succeeded")
             {
+                LogCost(data, predictionId, model);
                 var output = GetFirstOutput(data, predictionId, "изображения");
                 return await ReadImageOutputAsync(output);
             }
@@ -260,7 +264,7 @@ public class AtlasCloudImageClient
         return Convert.FromBase64String(b64);
     }
 
-    private async Task<byte[]> PollVideoResultAsync(string predictionId, Action<string>? onStatusChanged, CancellationToken cancellationToken)
+    private async Task<byte[]> PollVideoResultAsync(string predictionId, string model, Action<string>? onStatusChanged, CancellationToken cancellationToken)
     {
         while (true)
         {
@@ -280,6 +284,7 @@ public class AtlasCloudImageClient
 
             if (status is "completed" or "succeeded")
             {
+                LogCost(data, predictionId, model);
                 var videoUrl = GetFirstOutput(data, predictionId, "видео");
 
                 var videoResponse = await _httpClient.GetAsync(videoUrl, cancellationToken);
@@ -289,6 +294,33 @@ public class AtlasCloudImageClient
 
             ThrowIfTerminalFailure(data, status, "видео");
         }
+    }
+
+    private void LogCost(JsonElement data, string predictionId, string model)
+    {
+        var price = ReadPrice(data);
+        if (price == null)
+        {
+            _costLogger.LogWarning("{Model}: cost not reported (prediction {PredictionId})", model, predictionId);
+            return;
+        }
+
+        _costLogger.LogInformation("{Model}: {Cost:F6} USD (prediction {PredictionId})", model, price.Value, predictionId);
+    }
+
+    private static decimal? ReadPrice(JsonElement data)
+    {
+        if (!data.TryGetProperty("price", out var price))
+        {
+            return null;
+        }
+
+        return price.ValueKind switch
+        {
+            JsonValueKind.Number when price.TryGetDecimal(out var value) => value,
+            JsonValueKind.String when decimal.TryParse(price.GetString(), NumberStyles.Number, CultureInfo.InvariantCulture, out var value) => value,
+            _ => null
+        };
     }
 
     private static void ThrowIfTerminalFailure(JsonElement data, string? status, string subject)
