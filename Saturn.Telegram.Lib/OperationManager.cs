@@ -82,6 +82,7 @@ public class OperationManager : IOperationManager
                 operationName, msg.Chat.Id, msg.Chat.Title ?? "private", user, msg.Id, Truncate(msg.Text ?? msg.Caption));
 
             var stopwatch = Stopwatch.StartNew();
+            OperationContext.CurrentMessage = msg;
 
             try
             {

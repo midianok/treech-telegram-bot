@@ -7,6 +7,7 @@ using Saturn.Bot.Service.Services.Abstractions;
 using Saturn.Bot.Service.Services.Tools.Utils;
 using Saturn.Telegram.Db.Entities;
 using Saturn.Telegram.Db.Repositories.Abstractions;
+using Saturn.Telegram.Lib.Extensions;
 using Saturn.Bot.Service.Services.Prompts;
 
 namespace Saturn.Bot.Service.Services.Tools;
@@ -20,7 +21,6 @@ public class ChatHistoryChatTool : IChatTool
     private const int DefaultLimit = 500;
     private const int MaxLimit = 1000;
     private const string DateFormat = "yyyy-MM-dd";
-    private const long SupergroupIdOffset = -1_000_000_000_000;
 
     private static readonly JsonSerializerOptions JsonOptions = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
@@ -51,7 +51,7 @@ public class ChatHistoryChatTool : IChatTool
     {
         _messageRepository = messageRepository;
         _chatId = chatId;
-        _linkPrefix = GetLinkPrefix(chatId);
+        _linkPrefix = MessageLinks.GetMessageLinkPrefix(chatId);
         _logger = logger;
     }
 
@@ -172,20 +172,6 @@ public class ChatHistoryChatTool : IChatTool
             link_example = $"{_linkPrefix}{messages[^1].Id}",
             messages = messages.Select(m => $"{m.Id} | {FormatDate(m)} | {FormatAuthor(m.User)} | {m.Text}")
         }, JsonOptions);
-    }
-
-    /// <summary>
-    /// Base of a link to a message in the chat, like https://t.me/c/2680016267/. Only supergroups have
-    /// such links (they open for chat members), so for other chats there is nothing to link to.
-    /// </summary>
-    private static string? GetLinkPrefix(long chatId)
-    {
-        if (chatId > SupergroupIdOffset)
-        {
-            return null;
-        }
-
-        return $"https://t.me/c/{SupergroupIdOffset - chatId}/";
     }
 
     private static string FormatDate(MessageEntity message) =>

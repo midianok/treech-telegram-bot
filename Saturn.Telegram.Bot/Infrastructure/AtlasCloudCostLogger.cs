@@ -1,10 +1,13 @@
 using Microsoft.Extensions.Logging;
+using Saturn.Telegram.Lib.Extensions;
+using Saturn.Telegram.Lib.Operation;
 
 namespace Saturn.Bot.Service.Infrastructure;
 
 /// <summary>
 /// Пишет стоимость запросов к AtlasCloud и остаток баланса в отдельную категорию логгера:
-/// её записи уровня Information дублируются в Telegram-чат с логами.
+/// её записи уровня Information дублируются в Telegram-чат с логами. К записи добавляется ссылка
+/// на сообщение, которое породило запрос, если запрос сделан в рамках операции.
 /// </summary>
 public class AtlasCloudCostLogger
 {
@@ -30,18 +33,37 @@ public class AtlasCloudCostLogger
         var balanceUsd = await _billingClient.GetAvailableBalanceUsdAsync(cancellationToken);
 
         var cost = FormatMoney(costUsd, usdRubRate, "F2", "F6");
+        var source = FormatSource();
         if (balanceUsd == null)
         {
-            _logger.LogInformation("{Model}: {Cost} ({Note}), баланс недоступен", model, cost, note);
+            _logger.LogInformation("{Model}: {Cost} ({Note}), баланс недоступен{Source}", model, cost, note, source);
             return;
         }
 
         var balance = FormatMoney(balanceUsd.Value, usdRubRate, "F0", "F2");
-        _logger.LogInformation("{Model}: {Cost} ({Note}), баланс {Balance}", model, cost, note, balance);
+        _logger.LogInformation("{Model}: {Cost} ({Note}), баланс {Balance}{Source}", model, cost, note, balance, source);
     }
 
     public void LogCostNotReported(string model, string note) =>
-        _logger.LogWarning("{Model}: стоимость не получена ({Note})", model, note);
+        _logger.LogWarning("{Model}: стоимость не получена ({Note}){Source}", model, note, FormatSource());
+
+    /// <summary>
+    /// Ссылка на сообщение, которое обрабатывает текущая операция. Ссылки бывают только у супергрупп,
+    /// для остальных чатов пишутся id чата и сообщения; вне операции (напоминания и т.п.) — пусто.
+    /// </summary>
+    private static string FormatSource()
+    {
+        var message = OperationContext.CurrentMessage;
+        if (message == null)
+        {
+            return string.Empty;
+        }
+
+        var link = MessageLinks.GetMessageLink(message.Chat.Id, message.Id);
+        return link == null
+            ? $"\nчат {message.Chat.Id}, сообщение {message.Id}"
+            : $"\n[сообщение]({link})";
+    }
 
     private static string FormatMoney(decimal usd, decimal? usdRubRate, string rubFormat, string usdFormat) =>
         usdRubRate == null
