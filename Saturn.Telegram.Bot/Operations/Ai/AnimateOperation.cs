@@ -79,7 +79,7 @@ public class AnimateOperation : IOperation
         return false;
     }
 
-    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken сancellationToken)
+    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken cancellationToken)
     {
         var photo = msg.Photo?.MaxBy(x => x.FileSize)
             ?? msg.ReplyToMessage?.Photo?.MaxBy(x => x.FileSize);
@@ -94,10 +94,10 @@ public class AnimateOperation : IOperation
             : null;
 
         var aspectRatio = DetectAspectRatio(photo.Width, photo.Height);
-        var imageBytes = await _telegramBotClient.DownloadFileAsync(photo.FileId, сancellationToken);
+        var imageBytes = await _telegramBotClient.DownloadFileAsync(photo.FileId, cancellationToken);
 
         using var timeoutCts = new CancellationTokenSource(GenerationTimeout);
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(сancellationToken, timeoutCts.Token);
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
 
         var progressOptions = new GenerationProgressOptions(
             Title: "🎬 Оживляю картинку",

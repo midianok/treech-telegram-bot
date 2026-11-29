@@ -25,7 +25,7 @@ public class WikipediaChatTool : IChatTool
 
     public WikipediaChatTool(WikipediaClient wikipediaClient) => _wikipediaClient = wikipediaClient;
 
-    public async Task<string> ExecuteAsync(string arguments, CancellationToken сancellationToken)
+    public async Task<string> ExecuteAsync(string arguments, CancellationToken cancellationToken)
     {
         using var doc = JsonDocument.Parse(arguments);
         if (!doc.RootElement.TryGetProperty("query", out var queryElement) ||
@@ -38,6 +38,6 @@ public class WikipediaChatTool : IChatTool
             ? languageElement.GetString()
             : null;
 
-        return await _wikipediaClient.SearchAsync(queryElement.GetString()!, language, сancellationToken);
+        return await _wikipediaClient.SearchAsync(queryElement.GetString()!, language, cancellationToken);
     }
 }

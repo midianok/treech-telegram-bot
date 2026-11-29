@@ -45,9 +45,9 @@ public class SilenceOperation : IOperation
     public bool Validate(Message msg, UpdateType type) =>
         msg.Chat.Type != ChatType.Private;
 
-    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken сancellationToken)
+    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken cancellationToken)
     {
-        await _semaphore.WaitAsync(сancellationToken);
+        await _semaphore.WaitAsync(cancellationToken);
         try
         {
             _nextFireAt[msg.Chat.Id] = DateTime.UtcNow.AddMinutes(

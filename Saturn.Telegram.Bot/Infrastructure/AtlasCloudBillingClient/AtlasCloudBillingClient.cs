@@ -19,11 +19,11 @@ public class AtlasCloudBillingClient
     /// <summary>
     /// Доступный баланс аккаунта в долларах или null, если его не удалось получить.
     /// </summary>
-    public async Task<decimal?> GetAvailableBalanceUsdAsync(CancellationToken сancellationToken)
+    public async Task<decimal?> GetAvailableBalanceUsdAsync(CancellationToken cancellationToken)
     {
         try
         {
-            using var json = await _httpClient.GetFromJsonAsync<JsonDocument>("public/v1/balance", сancellationToken);
+            using var json = await _httpClient.GetFromJsonAsync<JsonDocument>("public/v1/balance", cancellationToken);
             var root = json!.RootElement;
             if (root.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Object)
             {
@@ -38,7 +38,7 @@ public class AtlasCloudBillingClient
 
             return balance;
         }
-        catch (Exception ex) when (!сancellationToken.IsCancellationRequested)
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
             _logger.LogWarning(ex, "AtlasCloud balance request failed");
             return null;

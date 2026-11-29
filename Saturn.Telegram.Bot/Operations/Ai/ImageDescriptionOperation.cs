@@ -35,7 +35,7 @@ public class ImageDescriptionOperation : IOperation
         (msg is { ReplyToMessage: { Type: MessageType.Photo, Photo: not null } } or { Type: MessageType.Photo, Photo: not null, Caption: not null }) &&
         (msg.Text?.ToLower() == "нука" || msg.Caption?.ToLower() == "нука");
 
-    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken сancellationToken)
+    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken cancellationToken)
     {
         var fileId = msg.Photo?.MaxBy(x => x.FileSize)?.FileId ?? msg.ReplyToMessage?.Photo?.MaxBy(x => x.FileSize)?.FileId;
 
@@ -44,7 +44,7 @@ public class ImageDescriptionOperation : IOperation
             return;
         }
 
-        var fileData = await _telegramBotClient.DownloadFileAsync(fileId, сancellationToken);
+        var fileData = await _telegramBotClient.DownloadFileAsync(fileId, cancellationToken);
 
         var messages = new List<ChatMessage>
         {
@@ -65,9 +65,9 @@ public class ImageDescriptionOperation : IOperation
 
         var replyMessageId = msg.ReplyToMessage?.Id ?? msg.Id;
         var result = await _telegramBotClient.WithChatActionAsync(msg.Chat, ChatAction.Typing,
-            () => _aiService.CompleteChatAsync(messages, сancellationToken), сancellationToken);
+            () => _aiService.CompleteChatAsync(messages, cancellationToken), cancellationToken);
 
-        var reply = await _telegramBotClient.SendMessage(msg.Chat, result, ParseMode.Markdown, new ReplyParameters { MessageId = replyMessageId }, cancellationToken: сancellationToken);
+        var reply = await _telegramBotClient.SendMessage(msg.Chat, result, ParseMode.Markdown, new ReplyParameters { MessageId = replyMessageId }, cancellationToken: cancellationToken);
         await _saveMessageService.SaveMessageAsync(reply);
     }
 }

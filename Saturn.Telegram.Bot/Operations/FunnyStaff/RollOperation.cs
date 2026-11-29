@@ -19,9 +19,9 @@ public class RollOperation : IOperation
     public bool Validate(Message msg, UpdateType type) =>
         msg.TextStartsWith("на дабл");
 
-    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken сancellationToken)
+    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken cancellationToken)
     {
         var value = _random.Next(10, 99);
-        await _telegramBotClient.SendMessage(msg.Chat, $"Ты выбросил *{value}*", ParseMode.MarkdownV2, new ReplyParameters { MessageId = msg.Id }, cancellationToken: сancellationToken);
+        await _telegramBotClient.SendMessage(msg.Chat, $"Ты выбросил *{value}*", ParseMode.MarkdownV2, new ReplyParameters { MessageId = msg.Id }, cancellationToken: cancellationToken);
     }
 }

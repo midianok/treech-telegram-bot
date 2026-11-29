@@ -18,7 +18,7 @@ public partial class WikipediaClient
         _logger = logger;
     }
 
-    public async Task<string> SearchAsync(string query, string? language, CancellationToken сancellationToken)
+    public async Task<string> SearchAsync(string query, string? language, CancellationToken cancellationToken)
     {
         var lang = string.IsNullOrWhiteSpace(language) || !LanguageRegex().IsMatch(language)
             ? "ru"
@@ -31,7 +31,7 @@ public partial class WikipediaClient
 
         try
         {
-            using var doc = JsonDocument.Parse(await _httpClient.GetStringAsync(url, сancellationToken));
+            using var doc = JsonDocument.Parse(await _httpClient.GetStringAsync(url, cancellationToken));
 
             if (!doc.RootElement.TryGetProperty("query", out var queryElement) ||
                 !queryElement.TryGetProperty("pages", out var pages))

@@ -50,7 +50,7 @@ public static class ChatModeration
         IMessageRepository messageRepository,
         ChatToolContext context,
         JsonElement root,
-        CancellationToken сancellationToken)
+        CancellationToken cancellationToken)
     {
         var request = context.Request;
         var userId = ToolArguments.GetLong(root, "user_id");
@@ -75,7 +75,7 @@ public static class ChatModeration
             return (new ModerationTarget(replied.Id, $"{replied.FirstName} {replied.LastName}".Trim()), null);
         }
 
-        var chatAuthors = await messageRepository.GetChatAuthorsAsync(request.Chat.Id, сancellationToken);
+        var chatAuthors = await messageRepository.GetChatAuthorsAsync(request.Chat.Id, cancellationToken);
         ChatAuthor? member;
         if (userId != null)
         {

@@ -9,7 +9,7 @@ public class ChatMembershipService(
     IMemoryCache cache,
     ILogger<ChatMembershipService> logger)
 {
-    public async Task<bool> IsMemberAsync(long chatId, long? userId, CancellationToken сancellationToken)
+    public async Task<bool> IsMemberAsync(long chatId, long? userId, CancellationToken cancellationToken)
     {
         if (!userId.HasValue)
             return true;
@@ -23,7 +23,7 @@ public class ChatMembershipService(
 
         try
         {
-            var member = await botClient.GetChatMember(chatId, userId.Value, сancellationToken);
+            var member = await botClient.GetChatMember(chatId, userId.Value, cancellationToken);
             var isMember = member.Status is not ChatMemberStatus.Left and not ChatMemberStatus.Kicked;
             cache.Set(key, isMember, TimeSpan.FromMinutes(5));
             return isMember;

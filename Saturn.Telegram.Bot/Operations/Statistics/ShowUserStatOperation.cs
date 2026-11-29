@@ -27,14 +27,14 @@ public class ShowUserStatOperation : IOperation
     public bool Validate(Message msg, UpdateType type) =>
         msg.HasText("стата");
 
-    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken сancellationToken)
+    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken cancellationToken)
     {
-        await using var db = await _contextFactory.CreateDbContextAsync(сancellationToken);
+        await using var db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         var userId = msg.ReplyToMessage?.From?.Id ?? msg.From!.Id;
 
         var messageTypes = await db.Messages.Where(x => x.ChatId == msg.Chat.Id && x.UserId == userId)
             .Select(x => new { x.Type, x.User!.Username })
-            .ToListAsync(сancellationToken);
+            .ToListAsync(cancellationToken);
 
         var userName = messageTypes.FirstOrDefault()?.Username;
 
@@ -52,6 +52,6 @@ public class ShowUserStatOperation : IOperation
             InlineKeyboardButton.WithUrl("Открыть приложение", $"https://t.me/{_botOptions.BotUsername}/app?startapp={msg.Chat.Id}"));
 
         await _telegramBotClient.SendMessage(msg.Chat, replyMessage, ParseMode.None,
-            new ReplyParameters { MessageId = msg.Id }, replyMarkup: keyboard, cancellationToken: сancellationToken);
+            new ReplyParameters { MessageId = msg.Id }, replyMarkup: keyboard, cancellationToken: cancellationToken);
     }
 }

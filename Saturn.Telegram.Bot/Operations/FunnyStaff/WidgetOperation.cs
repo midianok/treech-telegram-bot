@@ -28,7 +28,7 @@ public class WidgetOperation(
         msg.HasText(Command) ||
         (!string.IsNullOrEmpty(botOptions.Value.BotUsername) && msg.HasText($"{Command}@{botOptions.Value.BotUsername}"));
 
-    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken сancellationToken)
+    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken cancellationToken)
     {
         try
         {
@@ -39,7 +39,7 @@ public class WidgetOperation(
                 Caption = "🏃 Раннер",
                 MessageThreadId = msg.IsTopicMessage ? msg.MessageThreadId : null,
                 ReplyParameters = new ReplyParametersDto { MessageId = msg.Id, AllowSendingWithoutReply = true }
-            }, сancellationToken);
+            }, cancellationToken);
         }
         catch (TelegramWidgetException e)
         {
@@ -47,7 +47,7 @@ public class WidgetOperation(
                 msg.Chat,
                 $"не получилось отправить виджет: {e.Description}",
                 replyParameters: new ReplyParameters { MessageId = msg.Id },
-                cancellationToken: сancellationToken);
+                cancellationToken: cancellationToken);
             throw;
         }
     }

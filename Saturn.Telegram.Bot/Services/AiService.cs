@@ -51,15 +51,15 @@ public class AiService : IAiService
 #pragma warning restore OPENAI001
     }
 
-    public async Task<string> CompleteChatAsync(IList<ChatMessage> messages, CancellationToken сancellationToken)
+    public async Task<string> CompleteChatAsync(IList<ChatMessage> messages, CancellationToken cancellationToken)
     {
         try
         {
             LogRequest(messages, 0);
             var stopwatch = Stopwatch.StartNew();
-            var result = await _chatClient.CompleteChatAsync(messages, CreateOptions(), сancellationToken);
+            var result = await _chatClient.CompleteChatAsync(messages, CreateOptions(), cancellationToken);
             var cost = LogCompletion(result.Value, 0, stopwatch.Elapsed);
-            await _costLogger.LogCostAsync(result.Value.Model, cost, "text, estimated, 1 iteration", сancellationToken);
+            await _costLogger.LogCostAsync(result.Value.Model, cost, "text, estimated, 1 iteration", cancellationToken);
             return result.Value.Content.FirstOrDefault()?.Text ?? throw new AiEmptyResponseException();
         }
         catch (ClientResultException ex) when (ex.Status == 400)
@@ -77,7 +77,7 @@ public class AiService : IAiService
     public async Task<AiChatResult> CompleteChatAsync(
         IList<ChatMessage> messages,
         IReadOnlyList<IChatTool> tools,
-        CancellationToken сancellationToken)
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -103,7 +103,7 @@ public class AiService : IAiService
                 }
 
                 var stopwatch = Stopwatch.StartNew();
-                var result = await _chatClient.CompleteChatAsync(messagesList, options, сancellationToken);
+                var result = await _chatClient.CompleteChatAsync(messagesList, options, cancellationToken);
                 var completion = result.Value;
                 totalCost += LogCompletion(completion, iteration + 1, stopwatch.Elapsed);
 
@@ -114,7 +114,7 @@ public class AiService : IAiService
                         _logger.LogWarning("AI answer cut off by the output limit of {Limit} tokens", MaxOutputTokens);
                     }
 
-                    await _costLogger.LogCostAsync(completion.Model, totalCost, $"text, estimated, {iteration + 1} iterations", сancellationToken);
+                    await _costLogger.LogCostAsync(completion.Model, totalCost, $"text, estimated, {iteration + 1} iterations", cancellationToken);
 
                     var text = completion.Content.FirstOrDefault()?.Text ?? throw new AiEmptyResponseException();
                     return new AiChatResult(text, calledTools);
@@ -132,7 +132,7 @@ public class AiService : IAiService
                         calledTools.Add(toolCall.FunctionName);
                     }
 
-                    var toolResult = await ExecuteToolAsync(tools, toolCall, сancellationToken);
+                    var toolResult = await ExecuteToolAsync(tools, toolCall, cancellationToken);
                     messagesList.Add(new ToolChatMessage(toolCall.Id, toolResult));
                 }
             }
@@ -185,11 +185,11 @@ public class AiService : IAiService
         }
     }
 
-    public async Task<byte[]> GenerateVideoFromImageAsync(byte[] image, string? prompt, string aspectRatio, bool generateAudio, Action<string>? onStatusChanged, CancellationToken сancellationToken)
+    public async Task<byte[]> GenerateVideoFromImageAsync(byte[] image, string? prompt, string aspectRatio, bool generateAudio, Action<string>? onStatusChanged, CancellationToken cancellationToken)
     {
         try
         {
-            return await _atlasCloudImageClient.GenerateVideoFromImageAsync(image, prompt, aspectRatio, generateAudio, onStatusChanged, сancellationToken);
+            return await _atlasCloudImageClient.GenerateVideoFromImageAsync(image, prompt, aspectRatio, generateAudio, onStatusChanged, cancellationToken);
         }
         catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.BadRequest)
         {
@@ -203,7 +203,7 @@ public class AiService : IAiService
         }
     }
 
-    private async Task<string> ExecuteToolAsync(IReadOnlyList<IChatTool> tools, ChatToolCall toolCall, CancellationToken сancellationToken)
+    private async Task<string> ExecuteToolAsync(IReadOnlyList<IChatTool> tools, ChatToolCall toolCall, CancellationToken cancellationToken)
     {
         var tool = tools.FirstOrDefault(t => t.FunctionName == toolCall.FunctionName);
         if (tool == null)
@@ -216,7 +216,7 @@ public class AiService : IAiService
         string toolResult;
         try
         {
-            toolResult = await tool.ExecuteAsync(toolCall.FunctionArguments.ToString(), сancellationToken);
+            toolResult = await tool.ExecuteAsync(toolCall.FunctionArguments.ToString(), cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

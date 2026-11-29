@@ -29,9 +29,9 @@ public class ShowTopStatOperation : IOperation
     public bool Validate(Message msg, UpdateType type) =>
         msg.HasText("топ стата");
 
-    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken сancellationToken)
+    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken cancellationToken)
     {
-        await using var db = await _contextFactory.CreateDbContextAsync(сancellationToken);
+        await using var db = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
         var monday = GetMondayDate();
 
@@ -44,7 +44,7 @@ public class ShowTopStatOperation : IOperation
                 MessageCount = x.Count()
             })
             .OrderByDescending(x => x.MessageCount)
-            .Take(10).ToListAsync(сancellationToken);
+            .Take(10).ToListAsync(cancellationToken);
 
         var replyMessage = new StringBuilder("Топ за неделю по сообщениям:\n");
         var iterator = 1;
@@ -61,7 +61,7 @@ public class ShowTopStatOperation : IOperation
 
         await _telegramBotClient.SendMessage(msg.Chat, replyMessage.ToString(), ParseMode.Html,
             new ReplyParameters { MessageId = msg.Id }, replyMarkup: keyboard,
-            linkPreviewOptions: new LinkPreviewOptions { IsDisabled = true }, cancellationToken: сancellationToken);
+            linkPreviewOptions: new LinkPreviewOptions { IsDisabled = true }, cancellationToken: cancellationToken);
     }
 
     private DateTime GetMondayDate() =>

@@ -57,7 +57,7 @@ public class ReminderChatTool : IChatTool
         required = new[] { "text" }
     }, new { maxTextLength = MaxTextLength, dateTimeFormat = DateTimeFormat, defaultTimeZone = DefaultTimeZone });
 
-    public async Task<string> ExecuteAsync(string arguments, CancellationToken сancellationToken)
+    public async Task<string> ExecuteAsync(string arguments, CancellationToken cancellationToken)
     {
         if (_reminderCount >= MaxRemindersPerRequest)
         {
@@ -82,13 +82,13 @@ public class ReminderChatTool : IChatTool
         var chatId = request.Chat.Id;
         var createdBy = request.From!.Id;
 
-        var (target, targetError) = await ResolveTargetAsync(root, chatId, createdBy, сancellationToken);
+        var (target, targetError) = await ResolveTargetAsync(root, chatId, createdBy, cancellationToken);
         if (target == null)
         {
             return targetError!;
         }
 
-        if (await _reminderRepository.CountPendingAsync(chatId, createdBy, сancellationToken) >= MaxPendingPerUser)
+        if (await _reminderRepository.CountPendingAsync(chatId, createdBy, cancellationToken) >= MaxPendingPerUser)
         {
             return ToolArguments.Error($"У собеседника уже {MaxPendingPerUser} активных напоминаний, больше нельзя");
         }
@@ -102,7 +102,7 @@ public class ReminderChatTool : IChatTool
             Text = text,
             RemindAt = remindAt,
             CreatedAt = DateTime.UtcNow
-        }, сancellationToken);
+        }, cancellationToken);
 
         _reminderCount++;
         _context.MarkActionTaken();

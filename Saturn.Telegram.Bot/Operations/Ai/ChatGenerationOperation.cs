@@ -76,12 +76,12 @@ public class ChatGenerationOperation : IOperation
                IsReplyToBot(msg);
     }
 
-    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken сancellationToken)
+    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken cancellationToken)
     {
         var request = ExtractRequest(msg);
         var senderName = GetSenderName(msg.From);
         var chatEntity = await _chatCachedRepository.GetAsync(msg.Chat.Id);
-        var images = await DownloadImagesAsync(msg, сancellationToken);
+        var images = await DownloadImagesAsync(msg, cancellationToken);
 
         var messages = new List<ChatMessage>();
         AddSystemPrompts(messages, chatEntity);
@@ -96,7 +96,7 @@ public class ChatGenerationOperation : IOperation
             chatEntity.AiAgent?.Name ?? "none", senderName, images.Count);
         
         var aiResult = await _telegramBotClient.WithChatActionAsync(msg.Chat, ChatAction.Typing,
-            () => _aiService.CompleteChatAsync(messages, tools, сancellationToken), сancellationToken);
+            () => _aiService.CompleteChatAsync(messages, tools, cancellationToken), cancellationToken);
 
         var result = StripMarkdown(aiResult.Text);
         if (string.IsNullOrWhiteSpace(result))
@@ -111,7 +111,7 @@ public class ChatGenerationOperation : IOperation
         }
 
         var reply = await _telegramBotClient.SendMessage(msg.Chat, result, ParseMode.None,
-            new ReplyParameters { MessageId = msg.Id }, cancellationToken: сancellationToken);
+            new ReplyParameters { MessageId = msg.Id }, cancellationToken: cancellationToken);
         await _saveMessageService.SaveMessageAsync(reply, aiResult.ToolCalls);
     }
 
@@ -222,7 +222,7 @@ public class ChatGenerationOperation : IOperation
     private static string? WithSender(string senderName, string? text) => 
         string.IsNullOrEmpty(senderName) ? text : $"[{senderName}]: {text}";
 
-    private async Task<IReadOnlyList<byte[]>> DownloadImagesAsync(Message msg, CancellationToken сancellationToken)
+    private async Task<IReadOnlyList<byte[]>> DownloadImagesAsync(Message msg, CancellationToken cancellationToken)
     {
         var images = new List<byte[]>();
         foreach (var photo in new[] { msg.ReplyToMessage?.Photo, msg.Photo })
@@ -230,7 +230,7 @@ public class ChatGenerationOperation : IOperation
             var largest = photo?.MaxBy(x => x.FileSize);
             if (largest != null)
             {
-                images.Add(await _telegramBotClient.DownloadFileAsync(largest.FileId, сancellationToken));
+                images.Add(await _telegramBotClient.DownloadFileAsync(largest.FileId, cancellationToken));
             }
         }
 

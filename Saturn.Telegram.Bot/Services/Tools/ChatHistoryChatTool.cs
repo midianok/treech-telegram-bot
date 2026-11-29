@@ -55,7 +55,7 @@ public class ChatHistoryChatTool : IChatTool
         _logger = logger;
     }
 
-    public async Task<string> ExecuteAsync(string arguments, CancellationToken сancellationToken)
+    public async Task<string> ExecuteAsync(string arguments, CancellationToken cancellationToken)
     {
         using var doc = JsonDocument.Parse(arguments);
         var root = doc.RootElement;
@@ -90,7 +90,7 @@ public class ChatHistoryChatTool : IChatTool
 
         if (userId == null && author != null)
         {
-            var authors = ChatAuthorMatcher.Find(await _messageRepository.GetChatAuthorsAsync(_chatId, сancellationToken), author);
+            var authors = ChatAuthorMatcher.Find(await _messageRepository.GetChatAuthorsAsync(_chatId, cancellationToken), author);
             var exactMatch = ChatAuthorMatcher.FindExactUsername(authors, author);
 
             _logger.LogInformation("Author \"{Author}\" (search key \"{Key}\") matched {Count} chat members: {Candidates}",
@@ -108,7 +108,7 @@ public class ChatHistoryChatTool : IChatTool
                     messages = Array.Empty<object>(),
                     note = $"В чате нет участника «{author}». Не подставляй сообщения других людей (и собеседника) вместо него: " +
                            "если кто-то из списка ниже явно тот, кого имели в виду, повтори поиск с его user_id, иначе спроси у собеседника",
-                    chat_members = (await _messageRepository.GetChatAuthorsAsync(_chatId, сancellationToken))
+                    chat_members = (await _messageRepository.GetChatAuthorsAsync(_chatId, cancellationToken))
                         .Take(ChatAuthorMatcher.MaxCandidates * 3)
                         .Select(a => new { user_id = a.UserId, username = a.Username, name = $"{a.FirstName} {a.LastName}".Trim() })
                 }, JsonOptions);
@@ -138,7 +138,7 @@ public class ChatHistoryChatTool : IChatTool
         _logger.LogInformation("Searching chat {ChatId} history: user {UserId}, text \"{Text}\", from {From:yyyy-MM-dd}, to {To:yyyy-MM-dd}, limit {Limit}",
             _chatId, userId, text, from, to?.AddDays(-1), limit);
 
-        var messages = await _messageRepository.SearchMessagesAsync(_chatId, userId, from, to, text, limit, сancellationToken);
+        var messages = await _messageRepository.SearchMessagesAsync(_chatId, userId, from, to, text, limit, cancellationToken);
         if (messages.Count == 0)
         {
             return """{"messages":[],"note":"Ничего не найдено"}""";

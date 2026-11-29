@@ -20,18 +20,18 @@ public class PaymentOperation : IOperation
     public bool Validate(Message msg, UpdateType type) =>
         msg.SuccessfulPayment != null || msg.HasText(BalanceCommand);
 
-    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken сancellationToken)
+    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken cancellationToken)
     {
         if (msg.SuccessfulPayment != null)
         {
-            await _sparkShop.HandleSuccessfulPaymentAsync(msg, сancellationToken);
+            await _sparkShop.HandleSuccessfulPaymentAsync(msg, cancellationToken);
             return;
         }
 
         if (msg.From != null)
         {
-            var balance = await _sparkShop.GetBalanceAsync(msg.From.Id, сancellationToken);
-            await _sparkShop.SendOfferAsync(msg, $"Баланс: {balance} трич койнов.", сancellationToken);
+            var balance = await _sparkShop.GetBalanceAsync(msg.From.Id, cancellationToken);
+            await _sparkShop.SendOfferAsync(msg, $"Баланс: {balance} трич койнов.", cancellationToken);
         }
     }
 

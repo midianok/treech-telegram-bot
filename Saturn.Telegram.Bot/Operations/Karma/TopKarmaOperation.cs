@@ -21,16 +21,16 @@ public class TopKarmaOperation(
 
     public bool Validate(Message msg, UpdateType type) => msg.HasText("топ карма");
 
-    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken сancellationToken)
+    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken cancellationToken)
     {
-        await using var db = await contextFactory.CreateDbContextAsync(сancellationToken);
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
 
         var top = await db.UserKarma
             .Include(x => x.User)
             .Where(x => x.ChatId == msg.Chat.Id)
             .OrderByDescending(x => x.Value)
             .Take(TopSize)
-            .ToListAsync(сancellationToken);
+            .ToListAsync(cancellationToken);
 
         var replyMessage = new StringBuilder();
         if (top.Count == 0)
@@ -53,7 +53,7 @@ public class TopKarmaOperation(
             parseMode: ParseMode.Html,
             replyParameters: new ReplyParameters { MessageId = msg.Id },
             linkPreviewOptions: new LinkPreviewOptions { IsDisabled = true },
-            cancellationToken: сancellationToken);
+            cancellationToken: cancellationToken);
     }
 
     private static string GetPlace(int position) =>

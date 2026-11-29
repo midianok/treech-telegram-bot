@@ -59,7 +59,7 @@ public class ImageChatTool : IChatTool
         required = new[] { "prompt" }
     }, new { periodMinutes = (int)ImageGenerationQuota.Period.TotalMinutes });
 
-    public async Task<string> ExecuteAsync(string arguments, CancellationToken сancellationToken)
+    public async Task<string> ExecuteAsync(string arguments, CancellationToken cancellationToken)
     {
         if (_imageSent)
         {
@@ -102,11 +102,11 @@ public class ImageChatTool : IChatTool
                     await _telegramBotClient.SendPhoto(request.Chat.Id, new InputFileStream(stream),
                         replyParameters: new ReplyParameters
                             { MessageId = request.Id, AllowSendingWithoutReply = true },
-                        cancellationToken: сancellationToken);
+                        cancellationToken: cancellationToken);
                 },
-                сancellationToken);
+                cancellationToken);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !сancellationToken.IsCancellationRequested)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             _quota.Release(user);
             _logger.LogWarning(ex, "Image generation from the AI chat failed");

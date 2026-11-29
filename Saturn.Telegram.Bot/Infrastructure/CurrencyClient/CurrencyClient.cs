@@ -25,23 +25,23 @@ public class CurrencyClient
     /// Курс доллара к рублю. Кешируется на 12 часов; неудачная попытка — на 10 минут,
     /// чтобы недоступный API не тормозил каждый вызов.
     /// </summary>
-    public async Task<decimal?> GetUsdRubRateAsync(CancellationToken сancellationToken)
+    public async Task<decimal?> GetUsdRubRateAsync(CancellationToken cancellationToken)
     {
         if (_memoryCache.TryGetValue(UsdRubCacheKey, out decimal? cachedRate))
         {
             return cachedRate;
         }
 
-        var rate = await FetchUsdRubRateAsync(сancellationToken);
+        var rate = await FetchUsdRubRateAsync(cancellationToken);
         _memoryCache.Set(UsdRubCacheKey, rate, rate == null ? UsdRubFailureCacheDuration : UsdRubCacheDuration);
         return rate;
     }
 
-    private async Task<decimal?> FetchUsdRubRateAsync(CancellationToken сancellationToken)
+    private async Task<decimal?> FetchUsdRubRateAsync(CancellationToken cancellationToken)
     {
         try
         {
-            using var doc = JsonDocument.Parse(await _httpClient.GetStringAsync("v6/latest/USD", сancellationToken));
+            using var doc = JsonDocument.Parse(await _httpClient.GetStringAsync("v6/latest/USD", cancellationToken));
 
             if (doc.RootElement.TryGetProperty("rates", out var rates)
                 && rates.TryGetProperty("RUB", out var rub)
@@ -53,19 +53,19 @@ public class CurrencyClient
             _logger.LogWarning("USD/RUB rate is missing in the exchange rate response");
             return null;
         }
-        catch (Exception ex) when (!сancellationToken.IsCancellationRequested)
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
             _logger.LogWarning(ex, "USD/RUB exchange rate request failed");
             return null;
         }
     }
 
-    public async Task<string> GetRatesAsync(string from, string[] to, CancellationToken сancellationToken)
+    public async Task<string> GetRatesAsync(string from, string[] to, CancellationToken cancellationToken)
     {
         try
         {
             using var doc = JsonDocument.Parse(
-                await _httpClient.GetStringAsync($"v6/latest/{Uri.EscapeDataString(from.ToUpper())}", сancellationToken));
+                await _httpClient.GetStringAsync($"v6/latest/{Uri.EscapeDataString(from.ToUpper())}", cancellationToken));
 
             if (!doc.RootElement.TryGetProperty("rates", out var rates))
             {

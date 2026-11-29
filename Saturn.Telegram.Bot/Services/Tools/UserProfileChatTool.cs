@@ -53,7 +53,7 @@ public class UserProfileChatTool : IChatTool
         _logger = logger;
     }
 
-    public async Task<string> ExecuteAsync(string arguments, CancellationToken сancellationToken)
+    public async Task<string> ExecuteAsync(string arguments, CancellationToken cancellationToken)
     {
         using var doc = JsonDocument.Parse(arguments);
         var root = doc.RootElement;
@@ -65,7 +65,7 @@ public class UserProfileChatTool : IChatTool
             ? usernameElement.GetString()
             : null;
 
-        var chatAuthors = await _messageRepository.GetChatAuthorsAsync(_chatId, сancellationToken);
+        var chatAuthors = await _messageRepository.GetChatAuthorsAsync(_chatId, cancellationToken);
         ChatAuthor? member;
         if (userId != null)
         {
@@ -102,8 +102,8 @@ public class UserProfileChatTool : IChatTool
 
         _logger.LogInformation("Reading profile of user {UserId} (@{Username}) in chat {ChatId}", member.UserId, member.Username, _chatId);
 
-        var bioTask = GetBioAsync(member.UserId, сancellationToken);
-        var avatarTask = DescribeAvatarAsync(member.UserId, сancellationToken);
+        var bioTask = GetBioAsync(member.UserId, cancellationToken);
+        var avatarTask = DescribeAvatarAsync(member.UserId, cancellationToken);
         await Task.WhenAll(bioTask, avatarTask);
 
         return JsonSerializer.Serialize(new
@@ -116,11 +116,11 @@ public class UserProfileChatTool : IChatTool
         }, JsonOptions);
     }
 
-    private async Task<string?> GetBioAsync(long userId, CancellationToken сancellationToken)
+    private async Task<string?> GetBioAsync(long userId, CancellationToken cancellationToken)
     {
         try
         {
-            var chat = await _telegramBotClient.GetChat(userId, сancellationToken);
+            var chat = await _telegramBotClient.GetChat(userId, cancellationToken);
             return string.IsNullOrWhiteSpace(chat.Bio) ? null : chat.Bio;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
@@ -130,24 +130,24 @@ public class UserProfileChatTool : IChatTool
         }
     }
 
-    private async Task<string?> DescribeAvatarAsync(long userId, CancellationToken сancellationToken)
+    private async Task<string?> DescribeAvatarAsync(long userId, CancellationToken cancellationToken)
     {
         try
         {
-            var photos = await _telegramBotClient.GetUserProfilePhotos(userId, limit: 1, cancellationToken: сancellationToken);
+            var photos = await _telegramBotClient.GetUserProfilePhotos(userId, limit: 1, cancellationToken: cancellationToken);
             var fileId = photos.Photos.FirstOrDefault()?.MaxBy(x => x.FileSize)?.FileId;
             if (string.IsNullOrEmpty(fileId))
             {
                 return null;
             }
 
-            var fileData = await _telegramBotClient.DownloadFileAsync(fileId, сancellationToken);
+            var fileData = await _telegramBotClient.DownloadFileAsync(fileId, cancellationToken);
             return await _aiService.CompleteChatAsync(
             [
                 new UserChatMessage(
                     ChatMessageContentPart.CreateImagePart(new BinaryData(fileData), "image/jpeg", ChatImageDetailLevel.Auto),
                     ChatMessageContentPart.CreateTextPart(PromptLibrary.Get("AvatarDescription")))
-            ], сancellationToken);
+            ], cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

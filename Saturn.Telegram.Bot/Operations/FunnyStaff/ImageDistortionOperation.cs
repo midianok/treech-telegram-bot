@@ -27,18 +27,18 @@ public class ImageDistortionOperation : IOperation
          msg.ReplyToMessage?.VideoNote != null) &&
         msg.HasText("жмыхни");
 
-    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken сancellationToken)
+    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken cancellationToken)
     {
         var fileId = GetFileId(msg);
         if (string.IsNullOrEmpty(fileId))
             return;
 
-        var file = await _telegramBotClient.GetFile(fileId, cancellationToken: сancellationToken);
+        var file = await _telegramBotClient.GetFile(fileId, cancellationToken: cancellationToken);
         if (string.IsNullOrEmpty(file.FilePath))
             return;
 
         using var downloadStream = new MemoryStream();
-        await _telegramBotClient.DownloadFile(file.FilePath, downloadStream, cancellationToken: сancellationToken);
+        await _telegramBotClient.DownloadFile(file.FilePath, downloadStream, cancellationToken: cancellationToken);
         var fileBytes = downloadStream.ToArray();
 
         var replyParams = new ReplyParameters { MessageId = msg.MessageId };
@@ -47,7 +47,7 @@ public class ImageDistortionOperation : IOperation
         if (replyType == MessageType.Sticker && msg.ReplyToMessage.Sticker!.IsAnimated)
         {
             await _telegramBotClient.SendMessage(msg.Chat.Id, "Анимированные стикеры (TGS) не поддерживаются",
-                replyParameters: replyParams, cancellationToken: сancellationToken);
+                replyParameters: replyParams, cancellationToken: cancellationToken);
             return;
         }
 
@@ -59,35 +59,35 @@ public class ImageDistortionOperation : IOperation
             var resultBytes = _distortionService.DistortImage(fileBytes);
             using var sendStream = new MemoryStream(resultBytes);
             await _telegramBotClient.SendPhoto(msg.Chat.Id, new InputFileStream(sendStream),
-                replyParameters: replyParams, cancellationToken: сancellationToken);
+                replyParameters: replyParams, cancellationToken: cancellationToken);
         }
         else
         {
             var progressMsg = await _telegramBotClient.SendMessage(msg.Chat.Id, "Жмыхаем",
-                replyParameters: replyParams, cancellationToken: сancellationToken);
+                replyParameters: replyParams, cancellationToken: cancellationToken);
 
-            var onProgress = CreateProgressCallback(msg.Chat.Id, progressMsg.MessageId, сancellationToken);
+            var onProgress = CreateProgressCallback(msg.Chat.Id, progressMsg.MessageId, cancellationToken);
 
             byte[] resultBytes;
             try
             {
-                resultBytes = await _distortionService.DistortVideoAsync(fileBytes, onProgress, сancellationToken);
+                resultBytes = await _distortionService.DistortVideoAsync(fileBytes, onProgress, cancellationToken);
             }
             finally
             {
-                await _telegramBotClient.DeleteMessage(msg.Chat.Id, progressMsg.MessageId, cancellationToken: сancellationToken);
+                await _telegramBotClient.DeleteMessage(msg.Chat.Id, progressMsg.MessageId, cancellationToken: cancellationToken);
             }
 
             using var sendStream = new MemoryStream(resultBytes);
             if (replyType == MessageType.VideoNote)
             {
                 await _telegramBotClient.SendVideoNote(msg.Chat.Id, new InputFileStream(sendStream),
-                    replyParameters: replyParams, cancellationToken: сancellationToken);
+                    replyParameters: replyParams, cancellationToken: cancellationToken);
             }
             else
             {
                 await _telegramBotClient.SendVideo(msg.Chat.Id, new InputFileStream(sendStream),
-                    replyParameters: replyParams, cancellationToken: сancellationToken);
+                    replyParameters: replyParams, cancellationToken: cancellationToken);
             }
         }
     }

@@ -44,14 +44,14 @@ public class ImageGenerationOperation : IOperation
     public bool Validate(Message msg, UpdateType type) =>
         msg.TextStartsWith("покажи");
 
-    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken сancellationToken)
+    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken cancellationToken)
     {
         if (msg.From == null) return;
 
         if (!_imageGenerationQuota.TryConsume(msg.From, out var wait))
         {
             await _telegramBotClient.SendMessage(msg.Chat, $"Слишком часто. Следующий раз можно через {Math.Ceiling(wait.TotalMinutes):0} мин.",
-                replyParameters: new ReplyParameters { MessageId = msg.Id }, cancellationToken: сancellationToken);
+                replyParameters: new ReplyParameters { MessageId = msg.Id }, cancellationToken: cancellationToken);
             return;
         }
 
@@ -69,7 +69,7 @@ public class ImageGenerationOperation : IOperation
                     using var generatedStream = new MemoryStream(result);
                     await _telegramBotClient.SendPhoto(msg.Chat.Id, new InputFileStream(generatedStream), replyParameters: new ReplyParameters { MessageId = msg.MessageId });
                 },
-                сancellationToken);
+                cancellationToken);
         }
         catch
         {

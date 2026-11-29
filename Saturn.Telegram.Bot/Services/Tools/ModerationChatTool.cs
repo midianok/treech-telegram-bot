@@ -55,7 +55,7 @@ public class ModerationChatTool : IChatTool
 
     public ChatTool Definition => ToolDefinition;
 
-    public async Task<string> ExecuteAsync(string arguments, CancellationToken сancellationToken)
+    public async Task<string> ExecuteAsync(string arguments, CancellationToken cancellationToken)
     {
         var request = _context.Request;
         using var doc = JsonDocument.Parse(arguments);
@@ -90,7 +90,7 @@ public class ModerationChatTool : IChatTool
             return ToolArguments.Error($"Длительность — от 1 до {ChatModeration.MaxMinutes} минут");
         }
 
-        var (target, error) = await ChatModeration.ResolveTargetAsync(_messageRepository, _context, root, сancellationToken);
+        var (target, error) = await ChatModeration.ResolveTargetAsync(_messageRepository, _context, root, cancellationToken);
         if (target == null)
         {
             return error!;
@@ -108,7 +108,7 @@ public class ModerationChatTool : IChatTool
         string note;
         try
         {
-            note = await ApplyAsync(action, target, minutes, сancellationToken);
+            note = await ApplyAsync(action, target, minutes, cancellationToken);
         }
         catch (ApiRequestException ex)
         {
@@ -138,7 +138,7 @@ public class ModerationChatTool : IChatTool
     }
 
     /// <summary>Performs the action in Telegram and returns the note for the model.</summary>
-    private async Task<string> ApplyAsync(string action, ModerationTarget target, long? minutes, CancellationToken сancellationToken)
+    private async Task<string> ApplyAsync(string action, ModerationTarget target, long? minutes, CancellationToken cancellationToken)
     {
         var chatId = _context.Request.Chat.Id;
         switch (action)
@@ -146,36 +146,36 @@ public class ModerationChatTool : IChatTool
             case Mute:
             {
                 await _telegramBotClient.RestrictChatMember(chatId, target.UserId, new ChatPermissions(false),
-                    untilDate: DateTime.UtcNow.AddMinutes(minutes!.Value), cancellationToken: сancellationToken);
+                    untilDate: DateTime.UtcNow.AddMinutes(minutes!.Value), cancellationToken: cancellationToken);
                 return "Мут выдан, коротко сообщи об этом в чат";
             }
             case Unmute:
             {
                 // Give back what regular members of this chat may do, not more
-                var chat = await _telegramBotClient.GetChat(chatId, сancellationToken);
+                var chat = await _telegramBotClient.GetChat(chatId, cancellationToken);
                 await _telegramBotClient.RestrictChatMember(chatId, target.UserId, chat.Permissions ?? new ChatPermissions(true),
-                    cancellationToken: сancellationToken);
+                    cancellationToken: cancellationToken);
                 return "Мут снят, коротко сообщи об этом в чат";
             }
             case Ban:
             {
                 await _telegramBotClient.BanChatMember(chatId, target.UserId,
                     untilDate: minutes == null ? null : DateTime.UtcNow.AddMinutes(minutes.Value),
-                    cancellationToken: сancellationToken);
+                    cancellationToken: cancellationToken);
                 return "Бан выдан, коротко сообщи об этом в чат";
             }
             case Unban:
             {
                 await _telegramBotClient.UnbanChatMember(chatId, target.UserId, onlyIfBanned: true,
-                    cancellationToken: сancellationToken);
+                    cancellationToken: cancellationToken);
                 return "Бан снят, коротко сообщи об этом в чат: вернуться он может по ссылке-приглашению";
             }
             default:
             {
                 // Telegram has no kick: ban removes the member, the unban right after lets them rejoin
-                await _telegramBotClient.BanChatMember(chatId, target.UserId, cancellationToken: сancellationToken);
+                await _telegramBotClient.BanChatMember(chatId, target.UserId, cancellationToken: cancellationToken);
                 await _telegramBotClient.UnbanChatMember(chatId, target.UserId, onlyIfBanned: true,
-                    cancellationToken: сancellationToken);
+                    cancellationToken: cancellationToken);
                 return "Участник выгнан, коротко сообщи об этом в чат";
             }
         }

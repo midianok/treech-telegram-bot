@@ -59,7 +59,7 @@ public class EditImageChatTool : IChatTool
         required = new[] { "prompt" }
     });
 
-    public async Task<string> ExecuteAsync(string arguments, CancellationToken сancellationToken)
+    public async Task<string> ExecuteAsync(string arguments, CancellationToken cancellationToken)
     {
         if (_imageSent)
         {
@@ -78,10 +78,10 @@ public class EditImageChatTool : IChatTool
 
         var request = _context.Request;
         var user = request.From!;
-        var charge = await _quota.TryChargeAsync(user, nameof(EditImageChatTool), сancellationToken);
+        var charge = await _quota.TryChargeAsync(user, nameof(EditImageChatTool), cancellationToken);
         if (charge == ImageEditCharge.Denied)
         {
-            var balance = await _quota.GetBalanceAsync(user, сancellationToken);
+            var balance = await _quota.GetBalanceAsync(user, cancellationToken);
             var wait = _quota.GetFreeEditWait(user);
             return ToolArguments.Result(new
             {
@@ -110,11 +110,11 @@ public class EditImageChatTool : IChatTool
                     await _telegramBotClient.SendPhoto(request.Chat.Id, new InputFileStream(stream),
                         replyParameters: new ReplyParameters
                             { MessageId = request.Id, AllowSendingWithoutReply = true },
-                        cancellationToken: сancellationToken);
+                        cancellationToken: cancellationToken);
                 },
-                сancellationToken);
+                cancellationToken);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !сancellationToken.IsCancellationRequested)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             await _quota.RefundAsync(user, charge, nameof(EditImageChatTool), CancellationToken.None);
             _logger.LogWarning(ex, "Image editing from the AI chat failed");

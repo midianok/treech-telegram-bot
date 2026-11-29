@@ -32,7 +32,7 @@ public class ListRemindersChatTool : IChatTool
         }
     }, new { defaultTimeZone = ReminderFormatting.DefaultTimeZone });
 
-    public async Task<string> ExecuteAsync(string arguments, CancellationToken сancellationToken)
+    public async Task<string> ExecuteAsync(string arguments, CancellationToken cancellationToken)
     {
         using var doc = JsonDocument.Parse(arguments);
         var timeZoneId = ToolArguments.GetString(doc.RootElement, "time_zone");
@@ -42,7 +42,7 @@ public class ListRemindersChatTool : IChatTool
         }
 
         var request = _context.Request;
-        var reminders = await _reminderRepository.GetPendingForUserAsync(request.Chat.Id, request.From!.Id, сancellationToken);
+        var reminders = await _reminderRepository.GetPendingForUserAsync(request.Chat.Id, request.From!.Id, cancellationToken);
         if (reminders.Count == 0)
         {
             return ToolArguments.Result(new { reminders = Array.Empty<object>(), note = "Активных напоминаний нет" });

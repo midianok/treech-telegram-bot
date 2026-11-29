@@ -27,25 +27,25 @@ public class WhoTodayOperation : IOperation
     public bool Validate(Message msg, UpdateType type) =>
         msg.TextStartsWith("кто сегодня ");
 
-    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken сancellationToken)
+    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken cancellationToken)
     {
-        await using var db = await _contextFactory.CreateDbContextAsync(сancellationToken);
+        await using var db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         var randomUser = await db.Messages
             .Where(x => x.ChatId == msg.Chat.Id && x.MessageDate > DateTime.Now.Date)
             .Select(x => new { x.User!.Username, x.User!.FirstName })
             .Distinct()
             .OrderBy(_ => Guid.NewGuid())
-            .FirstOrDefaultAsync(сancellationToken);
+            .FirstOrDefaultAsync(cancellationToken);
 
         if (randomUser == null)
         {
-            await _telegramBotClient.SendMessage(msg.Chat, "Ты!", ParseMode.None, new ReplyParameters { MessageId = msg.Id }, cancellationToken: сancellationToken);
+            await _telegramBotClient.SendMessage(msg.Chat, "Ты!", ParseMode.None, new ReplyParameters { MessageId = msg.Id }, cancellationToken: cancellationToken);
             return;
         }
 
         var displayName = randomUser.Username != null ? $"@{randomUser.Username}" : randomUser.FirstName;
         var todayMessage = msg.Text!.ToLower().Replace("кто сегодня ", string.Empty);
-        var message = await _telegramBotClient.SendMessage(msg.Chat, $"{displayName} сегодня {todayMessage}", cancellationToken: сancellationToken);
+        var message = await _telegramBotClient.SendMessage(msg.Chat, $"{displayName} сегодня {todayMessage}", cancellationToken: cancellationToken);
         await _saveMessageService.SaveMessageAsync(message);
     }
 }

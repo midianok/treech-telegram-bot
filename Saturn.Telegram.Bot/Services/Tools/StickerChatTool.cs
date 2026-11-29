@@ -45,7 +45,7 @@ public class StickerChatTool : IChatTool
         required = new[] { "emoji" }
     });
 
-    public async Task<string> ExecuteAsync(string arguments, CancellationToken сancellationToken)
+    public async Task<string> ExecuteAsync(string arguments, CancellationToken cancellationToken)
     {
         if (_stickerSent)
         {
@@ -60,7 +60,7 @@ public class StickerChatTool : IChatTool
         }
 
         var chatId = _context.Request.Chat.Id;
-        var stickers = await _messageRepository.GetPopularStickersAsync(chatId, PopularStickerCount, сancellationToken);
+        var stickers = await _messageRepository.GetPopularStickersAsync(chatId, PopularStickerCount, cancellationToken);
         if (stickers.Count == 0)
         {
             return ToolArguments.Error("В этом чате ещё не слали стикеров");
@@ -93,7 +93,7 @@ public class StickerChatTool : IChatTool
         {
             sent = await _telegramBotClient.SendSticker(chatId, new InputFileId(sticker.StickerId),
                 replyParameters: new ReplyParameters { MessageId = _context.Request.Id, AllowSendingWithoutReply = true },
-                cancellationToken: сancellationToken);
+                cancellationToken: cancellationToken);
         }
         catch (ApiRequestException ex)
         {
@@ -103,7 +103,7 @@ public class StickerChatTool : IChatTool
 
         if (sticker.Emoji == null && !string.IsNullOrEmpty(sent.Sticker?.Emoji))
         {
-            await _messageRepository.SetStickerEmojiAsync(sticker.StickerId, sent.Sticker.Emoji, сancellationToken);
+            await _messageRepository.SetStickerEmojiAsync(sticker.StickerId, sent.Sticker.Emoji, cancellationToken);
         }
 
         _stickerSent = true;

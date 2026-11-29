@@ -41,19 +41,19 @@ public class PortraitOperation : IOperation
     public bool Validate(Message msg, UpdateType type) =>
         msg.HasText("портрет");
 
-    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken сancellationToken)
+    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken cancellationToken)
     {
-        await _telegramBotClient.SendChatAction(msg.Chat, ChatAction.Typing, cancellationToken: сancellationToken);
+        await _telegramBotClient.SendChatAction(msg.Chat, ChatAction.Typing, cancellationToken: cancellationToken);
 
         var targetUser = msg.ReplyToMessage?.From ?? msg.From;
         if (targetUser == null)
         {
             await _telegramBotClient.SendMessage(msg.Chat, "не пойму на кого ты указываешь",
-                replyParameters: new ReplyParameters { MessageId = msg.Id }, cancellationToken: сancellationToken);
+                replyParameters: new ReplyParameters { MessageId = msg.Id }, cancellationToken: cancellationToken);
             return;
         }
 
-        await using var db = await _contextFactory.CreateDbContextAsync(сancellationToken);
+        await using var db = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
         var messages = await db.Messages
             .Where(x => x.ChatId == msg.Chat.Id &&
@@ -62,12 +62,12 @@ public class PortraitOperation : IOperation
             .Include(x => x.User)
             .OrderByDescending(x => x.MessageDate)
             .Take(MaxMessages)
-            .ToListAsync(сancellationToken);
+            .ToListAsync(cancellationToken);
 
         if (messages.Count == 0)
         {
             await _telegramBotClient.SendMessage(msg.Chat, "у этого человека нет истории сообщений — загадочная личность или просто молчун",
-                replyParameters: new ReplyParameters { MessageId = msg.Id }, cancellationToken: сancellationToken);
+                replyParameters: new ReplyParameters { MessageId = msg.Id }, cancellationToken: cancellationToken);
             return;
         }
 
@@ -87,7 +87,7 @@ public class PortraitOperation : IOperation
         if (Cache.TryGetValue(cacheKey, out var cached))
         {
             await _telegramBotClient.SendMessage(msg.Chat, cached,
-                ParseMode.None, new ReplyParameters { MessageId = msg.Id }, cancellationToken: сancellationToken);
+                ParseMode.None, new ReplyParameters { MessageId = msg.Id }, cancellationToken: cancellationToken);
             return;
         }
 
@@ -105,11 +105,11 @@ public class PortraitOperation : IOperation
         chatMessages.Add(new UserChatMessage(prompt));
 
         var result = await _telegramBotClient.WithChatActionAsync(msg.Chat, ChatAction.Typing,
-            () => _aiService.CompleteChatAsync(chatMessages, сancellationToken), сancellationToken);
+            () => _aiService.CompleteChatAsync(chatMessages, cancellationToken), cancellationToken);
 
         Cache[cacheKey] = result;
 
         await _telegramBotClient.SendMessage(msg.Chat, result,
-            ParseMode.None, new ReplyParameters { MessageId = msg.Id }, cancellationToken: сancellationToken);
+            ParseMode.None, new ReplyParameters { MessageId = msg.Id }, cancellationToken: cancellationToken);
     }
 }

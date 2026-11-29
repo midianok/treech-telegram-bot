@@ -38,7 +38,7 @@ public class CancelReminderChatTool : IChatTool
         required = new[] { "reminder_id" }
     });
 
-    public async Task<string> ExecuteAsync(string arguments, CancellationToken сancellationToken)
+    public async Task<string> ExecuteAsync(string arguments, CancellationToken cancellationToken)
     {
         using var doc = JsonDocument.Parse(arguments);
         var reminderId = ToolArguments.GetLong(doc.RootElement, "reminder_id");
@@ -48,7 +48,7 @@ public class CancelReminderChatTool : IChatTool
         }
 
         var request = _context.Request;
-        var reminder = await _reminderRepository.GetPendingAsync(request.Chat.Id, reminderId.Value, сancellationToken);
+        var reminder = await _reminderRepository.GetPendingAsync(request.Chat.Id, reminderId.Value, cancellationToken);
         if (reminder == null)
         {
             return ToolArguments.Error("Такого активного напоминания нет — возможно, оно уже сработало. Проверь list_reminders");
@@ -60,7 +60,7 @@ public class CancelReminderChatTool : IChatTool
             return ToolArguments.Error("Это чужое напоминание: отменить его может только тот, кто поставил, или тот, кому напомнят");
         }
 
-        await _reminderRepository.DeleteAsync(reminder.Id, сancellationToken);
+        await _reminderRepository.DeleteAsync(reminder.Id, cancellationToken);
         _logger.LogInformation("Reminder {ReminderId} in chat {ChatId} cancelled by {UserId}: {Text}", reminder.Id, reminder.ChatId, userId, reminder.Text);
 
         ReminderFormatting.TryGetTimeZone(null, out var timeZone);

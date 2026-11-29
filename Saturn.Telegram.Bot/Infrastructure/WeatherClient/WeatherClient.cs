@@ -13,12 +13,12 @@ public class WeatherClient
         _logger = logger;
     }
 
-    public async Task<string> GetWeatherAsync(string location, CancellationToken сancellationToken)
+    public async Task<string> GetWeatherAsync(string location, CancellationToken cancellationToken)
     {
         try
         {
             return await _httpClient.GetStringAsync(
-                $"{Uri.EscapeDataString(location)}?format=j1&lang=ru", сancellationToken);
+                $"{Uri.EscapeDataString(location)}?format=j1&lang=ru", cancellationToken);
         }
         catch (Exception ex)
         {

@@ -53,7 +53,7 @@ public class PollChatTool : IChatTool
         maxOptionLength = MaxOptionLength
     });
 
-    public async Task<string> ExecuteAsync(string arguments, CancellationToken сancellationToken)
+    public async Task<string> ExecuteAsync(string arguments, CancellationToken cancellationToken)
     {
         if (_pollSent)
         {
@@ -85,7 +85,7 @@ public class PollChatTool : IChatTool
                 isAnonymous: ToolArguments.GetBool(root, "is_anonymous") ?? false,
                 allowsMultipleAnswers: ToolArguments.GetBool(root, "allows_multiple_answers") ?? false,
                 replyParameters: new ReplyParameters { MessageId = request.Id, AllowSendingWithoutReply = true },
-                cancellationToken: сancellationToken);
+                cancellationToken: cancellationToken);
         }
         catch (ApiRequestException ex)
         {

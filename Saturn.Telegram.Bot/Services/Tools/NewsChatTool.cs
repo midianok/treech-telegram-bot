@@ -25,12 +25,12 @@ public class NewsChatTool : IChatTool
 
     public NewsChatTool(NewsClient newsClient) => _newsClient = newsClient;
 
-    public async Task<string> ExecuteAsync(string arguments, CancellationToken сancellationToken)
+    public async Task<string> ExecuteAsync(string arguments, CancellationToken cancellationToken)
     {
         using var doc = JsonDocument.Parse(arguments);
         var query = ToolArguments.GetString(doc.RootElement, "query");
         var limit = (int)(ToolArguments.GetLong(doc.RootElement, "limit") ?? NewsClient.DefaultLimit);
 
-        return await _newsClient.GetNewsAsync(query, limit, сancellationToken);
+        return await _newsClient.GetNewsAsync(query, limit, cancellationToken);
     }
 }

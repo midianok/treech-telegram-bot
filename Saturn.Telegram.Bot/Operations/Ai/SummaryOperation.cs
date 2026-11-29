@@ -46,11 +46,11 @@ public class SummaryOperation : IOperation
         return DateOnly.TryParseExact(parts[1].Trim(), "yyyy-MM-dd", out _);
     }
 
-    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken сancellationToken)
+    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken cancellationToken)
     {
-        await _telegramBotClient.SendChatAction(msg.Chat, ChatAction.Typing, cancellationToken: сancellationToken);
+        await _telegramBotClient.SendChatAction(msg.Chat, ChatAction.Typing, cancellationToken: cancellationToken);
 
-        await using var db = await _contextFactory.CreateDbContextAsync(сancellationToken);
+        await using var db = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
         var parts = msg.Text!.Trim().Split(' ', 2);
         DateTime today;
@@ -68,13 +68,13 @@ public class SummaryOperation : IOperation
                         x.Text != null)
             .Include(x => x.User)
             .OrderBy(x => x.MessageDate)
-            .ToListAsync(сancellationToken);
+            .ToListAsync(cancellationToken);
 
         if (messages.Count == 0)
         {
             var dateLabel = parts.Length == 2 ? parts[1].Trim() : "сегодня";
             await _telegramBotClient.SendMessage(msg.Chat, $"{dateLabel} тут тишина, говорить не о чем",
-                replyParameters: new ReplyParameters { MessageId = msg.Id }, cancellationToken: сancellationToken);
+                replyParameters: new ReplyParameters { MessageId = msg.Id }, cancellationToken: cancellationToken);
             return;
         }
 
@@ -101,9 +101,9 @@ public class SummaryOperation : IOperation
         chatMessages.Add(new UserChatMessage(prompt));
 
         var result = await _telegramBotClient.WithChatActionAsync(msg.Chat, ChatAction.Typing,
-            () => _aiService.CompleteChatAsync(chatMessages, сancellationToken), сancellationToken);
+            () => _aiService.CompleteChatAsync(chatMessages, cancellationToken), cancellationToken);
 
         await _telegramBotClient.SendMessage(msg.Chat, result,
-            ParseMode.None, new ReplyParameters { MessageId = msg.Id }, cancellationToken: сancellationToken);
+            ParseMode.None, new ReplyParameters { MessageId = msg.Id }, cancellationToken: cancellationToken);
     }
 }

@@ -50,7 +50,7 @@ public class ReactionChatTool : IChatTool
         required = new[] { "emoji" }
     });
 
-    public async Task<string> ExecuteAsync(string arguments, CancellationToken сancellationToken)
+    public async Task<string> ExecuteAsync(string arguments, CancellationToken cancellationToken)
     {
         if (_reactionCount >= MaxReactionsPerRequest)
         {
@@ -83,7 +83,7 @@ public class ReactionChatTool : IChatTool
 
         try
         {
-            await _telegramBotClient.SetMessageReaction(request.Chat.Id, (int)messageId, [allowed], cancellationToken: сancellationToken);
+            await _telegramBotClient.SetMessageReaction(request.Chat.Id, (int)messageId, [allowed], cancellationToken: cancellationToken);
         }
         catch (ApiRequestException ex)
         {

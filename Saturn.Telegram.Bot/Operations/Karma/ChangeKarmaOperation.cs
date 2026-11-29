@@ -32,7 +32,7 @@ public class ChangeKarmaOperation : IOperation
         return GetDelta(text) != null && msg.From != null && msg.ReplyToMessage?.From != null;
     }
 
-    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken сancellationToken)
+    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken cancellationToken)
     {
         var delta = GetDelta(Normalize(msg.Text));
         if (delta == null || msg.From == null || msg.ReplyToMessage?.From == null)
@@ -40,26 +40,26 @@ public class ChangeKarmaOperation : IOperation
             return;
         }
 
-        await ChangeKarmaAsync(msg, msg.From, msg.ReplyToMessage.From, delta.Value, сancellationToken);
+        await ChangeKarmaAsync(msg, msg.From, msg.ReplyToMessage.From, delta.Value, cancellationToken);
     }
 
-    private async Task ChangeKarmaAsync(Message msg, TelegramUser fromUser, TelegramUser toUser, int delta, CancellationToken сancellationToken)
+    private async Task ChangeKarmaAsync(Message msg, TelegramUser fromUser, TelegramUser toUser, int delta, CancellationToken cancellationToken)
     {
         if (fromUser.Id == toUser.Id)
         {
             return;
         }
 
-        await using var db = await _contextFactory.CreateDbContextAsync(сancellationToken);
-        await EnsureUserAsync(db, fromUser, сancellationToken);
-        await EnsureUserAsync(db, toUser, сancellationToken);
+        await using var db = await _contextFactory.CreateDbContextAsync(cancellationToken);
+        await EnsureUserAsync(db, fromUser, cancellationToken);
+        await EnsureUserAsync(db, toUser, cancellationToken);
 
         var now = DateTime.UtcNow;
         var lastChangeAt = await db.KarmaChanges
             .Where(x => x.FromUserId == fromUser.Id && x.ChatId == msg.Chat.Id)
             .OrderByDescending(x => x.CreatedAt)
             .Select(x => (DateTime?)x.CreatedAt)
-            .FirstOrDefaultAsync(сancellationToken);
+            .FirstOrDefaultAsync(cancellationToken);
 
         if (lastChangeAt != null)
         {
@@ -70,13 +70,13 @@ public class ChangeKarmaOperation : IOperation
                 await _telegramBotClient.SendMessage(
                     msg.Chat,
                     $"Карму можно менять раз в {FormatDuration(cooldown)}. Следующий раз через {FormatDuration(readyAt - now)}.",
-                    replyParameters: new ReplyParameters { MessageId = msg.Id }, cancellationToken: сancellationToken);
+                    replyParameters: new ReplyParameters { MessageId = msg.Id }, cancellationToken: cancellationToken);
                 return;
             }
         }
 
         var karma = await db.UserKarma.AsTracking()
-            .FirstOrDefaultAsync(x => x.UserId == toUser.Id && x.ChatId == msg.Chat.Id, сancellationToken);
+            .FirstOrDefaultAsync(x => x.UserId == toUser.Id && x.ChatId == msg.Chat.Id, cancellationToken);
         if (karma == null)
         {
             karma = new UserKarmaEntity { UserId = toUser.Id, ChatId = msg.Chat.Id };
@@ -95,18 +95,18 @@ public class ChangeKarmaOperation : IOperation
             CreatedAt = now,
         });
 
-        await db.SaveChangesAsync(сancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
 
         var sign = delta > 0 ? "+" : "";
         await _telegramBotClient.SendMessage(
             msg.Chat,
             $"{toUser.GetDisplayName()}: {sign}{delta} к карме. Сейчас: {karma.Value}",
-            replyParameters: new ReplyParameters { MessageId = msg.Id }, cancellationToken: сancellationToken);
+            replyParameters: new ReplyParameters { MessageId = msg.Id }, cancellationToken: cancellationToken);
     }
 
-    private static async Task EnsureUserAsync(SaturnContext db, TelegramUser user, CancellationToken сancellationToken)
+    private static async Task EnsureUserAsync(SaturnContext db, TelegramUser user, CancellationToken cancellationToken)
     {
-        var existingUser = await db.Users.AsTracking().FirstOrDefaultAsync(x => x.Id == user.Id, сancellationToken);
+        var existingUser = await db.Users.AsTracking().FirstOrDefaultAsync(x => x.Id == user.Id, cancellationToken);
         if (existingUser == null)
         {
             await db.Users.AddAsync(new UserEntity

@@ -54,7 +54,7 @@ public class OperationManager : IOperationManager
         _adminUsername = configuration["ADMIN_USERNAME"];
     }
 
-    public async Task MessageHandler(Message msg, UpdateType type, CancellationToken сancellationToken)
+    public async Task MessageHandler(Message msg, UpdateType type, CancellationToken cancellationToken)
     {
         await _saveMessageService.SaveMessageAsync(msg);
 
@@ -85,7 +85,7 @@ public class OperationManager : IOperationManager
 
             try
             {
-                await operation.OnMessageAsync(msg, type, сancellationToken);
+                await operation.OnMessageAsync(msg, type, cancellationToken);
                 _cooldownService.SetCooldown(operation, msg);
                 await _operationCallRepository.RecordAsync(operationName, msg.Chat.Id, msg.From?.Id ?? 0);
 

@@ -24,11 +24,11 @@ public partial class NewsClient
         _logger = logger;
     }
 
-    public async Task<string> GetNewsAsync(string? query, int limit, CancellationToken сancellationToken)
+    public async Task<string> GetNewsAsync(string? query, int limit, CancellationToken cancellationToken)
     {
         try
         {
-            var feed = XDocument.Parse(await _httpClient.GetStringAsync(FeedUrl, сancellationToken));
+            var feed = XDocument.Parse(await _httpClient.GetStringAsync(FeedUrl, cancellationToken));
 
             var items = feed.Descendants("item")
                 .Select(ParseItem)

@@ -24,10 +24,10 @@ public class AtlasCloudCostLogger
         _logger = loggerFactory.CreateLogger(Category);
     }
 
-    public async Task LogCostAsync(string model, decimal costUsd, string note, CancellationToken сancellationToken = default)
+    public async Task LogCostAsync(string model, decimal costUsd, string note, CancellationToken cancellationToken = default)
     {
-        var usdRubRate = await _currencyClient.GetUsdRubRateAsync(сancellationToken);
-        var balanceUsd = await _billingClient.GetAvailableBalanceUsdAsync(сancellationToken);
+        var usdRubRate = await _currencyClient.GetUsdRubRateAsync(cancellationToken);
+        var balanceUsd = await _billingClient.GetAvailableBalanceUsdAsync(cancellationToken);
 
         var cost = FormatMoney(costUsd, usdRubRate, "F2", "F6");
         if (balanceUsd == null)

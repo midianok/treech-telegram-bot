@@ -24,9 +24,9 @@ public class ShowAllTimeStatOperation : IOperation
     public bool Validate(Message msg, UpdateType type) =>
         msg.HasText("вся стата");
 
-    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken сancellationToken)
+    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken cancellationToken)
     {
-        await using var db = await _contextFactory.CreateDbContextAsync(сancellationToken);
+        await using var db = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
         var topUsersByMessageCount = await db.Messages
             .Where(x => x.ChatId == msg.Chat.Id)
@@ -40,7 +40,7 @@ public class ShowAllTimeStatOperation : IOperation
                 MessageCount = x.Count()
             })
             .OrderByDescending(x => x.MessageCount)
-            .Take(10).ToListAsync(сancellationToken);
+            .Take(10).ToListAsync(cancellationToken);
 
         var replyMessage = new StringBuilder("Топ по сообщениям за всё время:\n");
         var iterator = 1;
@@ -54,7 +54,7 @@ public class ShowAllTimeStatOperation : IOperation
 
         await _telegramBotClient.SendMessage(msg.Chat, replyMessage.ToString(), ParseMode.Html,
             new ReplyParameters { MessageId = msg.Id },
-            linkPreviewOptions: new LinkPreviewOptions { IsDisabled = true }, cancellationToken: сancellationToken);
+            linkPreviewOptions: new LinkPreviewOptions { IsDisabled = true }, cancellationToken: cancellationToken);
     }
 
     private string GetEmoji(int iterator) =>

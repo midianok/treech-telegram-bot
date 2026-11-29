@@ -65,7 +65,7 @@ public class ImageEditOperation : IOperation
         return false;
     }
 
-    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken сancellationToken)
+    public async Task OnMessageAsync(Message msg, UpdateType type, CancellationToken cancellationToken)
     {
         if (msg.From == null) return;
 
@@ -75,48 +75,48 @@ public class ImageEditOperation : IOperation
             : CommandPrefix2;
         var prompt = text[prefix.Length..].Trim();
 
-        var charge = await _imageEditQuota.TryChargeAsync(msg.From, nameof(ImageEditOperation), сancellationToken);
+        var charge = await _imageEditQuota.TryChargeAsync(msg.From, nameof(ImageEditOperation), cancellationToken);
         if (charge == ImageEditCharge.Denied)
         {
             var wait = _imageEditQuota.GetFreeEditWait(msg.From);
             await _sparkShop.SendOfferAsync(msg,
                 $"Бесплатное редактирование на этот час использовано, а трич койнов не хватает. " +
-                $"Следующее бесплатное через {Math.Ceiling(wait.TotalMinutes):0} мин.", сancellationToken);
+                $"Следующее бесплатное через {Math.Ceiling(wait.TotalMinutes):0} мин.", cancellationToken);
             return;
         }
 
         try
         {
-            await RunEditAsync(msg, prompt, сancellationToken);
+            await RunEditAsync(msg, prompt, cancellationToken);
         }
         catch
         {
-            await _imageEditQuota.RefundAsync(msg.From, charge, nameof(ImageEditOperation), сancellationToken);
+            await _imageEditQuota.RefundAsync(msg.From, charge, nameof(ImageEditOperation), cancellationToken);
             throw;
         }
     }
 
-    private async Task RunEditAsync(Message msg, string prompt, CancellationToken сancellationToken)
+    private async Task RunEditAsync(Message msg, string prompt, CancellationToken cancellationToken)
     {
         var images = new List<byte[]>();
 
         if (msg.ReplyToMessage?.Photo != null)
         {
             var fileId = msg.ReplyToMessage.Photo.MaxBy(x => x.FileSize)!.FileId;
-            images.Add(await _telegramBotClient.DownloadFileAsync(fileId, сancellationToken));
+            images.Add(await _telegramBotClient.DownloadFileAsync(fileId, cancellationToken));
         }
 
         if (msg.Photo != null)
         {
             var fileId = msg.Photo.MaxBy(x => x.FileSize)!.FileId;
-            images.Add(await _telegramBotClient.DownloadFileAsync(fileId, сancellationToken));
+            images.Add(await _telegramBotClient.DownloadFileAsync(fileId, cancellationToken));
         }
 
-        await ProcessEditAsync(msg, images.Take(MaxImages).ToList(), prompt, сancellationToken);
+        await ProcessEditAsync(msg, images.Take(MaxImages).ToList(), prompt, cancellationToken);
     }
 
     private Task ProcessEditAsync(Message msg, IReadOnlyList<byte[]> images, string prompt,
-        CancellationToken сancellationToken) =>
+        CancellationToken cancellationToken) =>
         _generationProgressService.RunAsync(
             msg,
             ProgressOptions,
@@ -128,9 +128,9 @@ public class ImageEditOperation : IOperation
                     msg.Chat.Id,
                     new InputFileStream(resultStream),
                     replyParameters: new ReplyParameters { MessageId = msg.MessageId },
-                    cancellationToken: сancellationToken);
+                    cancellationToken: cancellationToken);
 
                 await _saveMessageService.SaveMessageAsync(reply);
             },
-            сancellationToken);
+            cancellationToken);
 }
