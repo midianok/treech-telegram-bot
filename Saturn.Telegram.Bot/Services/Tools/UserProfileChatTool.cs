@@ -5,7 +5,6 @@ using OpenAI.Chat;
 using Saturn.Bot.Service.Services.Abstractions;
 using Saturn.Bot.Service.Services.Tools.Utils;
 using Saturn.Telegram.Db.Repositories.Abstractions;
-using Saturn.Telegram.Lib.Extensions;
 using Telegram.Bot;
 using Saturn.Bot.Service.Services.Prompts;
 
@@ -56,48 +55,11 @@ public class UserProfileChatTool : IChatTool
     public async Task<string> ExecuteAsync(string arguments, CancellationToken cancellationToken)
     {
         using var doc = JsonDocument.Parse(arguments);
-        var root = doc.RootElement;
-
-        long? userId = root.TryGetProperty("user_id", out var userIdElement) && userIdElement.TryGetInt64(out var parsedUserId)
-            ? parsedUserId
-            : null;
-        var username = root.TryGetProperty("username", out var usernameElement) && usernameElement.ValueKind == JsonValueKind.String
-            ? usernameElement.GetString()
-            : null;
-
         var chatAuthors = await _messageRepository.GetChatAuthorsAsync(_chatId, cancellationToken);
-        ChatAuthor? member;
-        if (userId != null)
-        {
-            member = chatAuthors.FirstOrDefault(a => a.UserId == userId);
-        }
-        else if (!string.IsNullOrWhiteSpace(username))
-        {
-            var normalizedUsername = username.Trim().TrimStart('@');
-            var candidates = ChatAuthorMatcher.Find(chatAuthors, username);
-            member = candidates.FirstOrDefault(a => string.Equals(a.Username, normalizedUsername, StringComparison.OrdinalIgnoreCase));
-            if (member == null && candidates.Count > 1)
-            {
-                return JsonSerializer.Serialize(new
-                {
-                    ambiguous_user = true,
-                    note = "Под запрос подходят несколько участников. Спроси у собеседника, кого он имел в виду, перечислив варианты",
-                    candidates = candidates.Select(a => new { user_id = a.UserId, username = a.Username, name = $"{a.FirstName} {a.LastName}".Trim() })
-                }, JsonOptions);
-            }
-            member ??= candidates.FirstOrDefault();
-        }
-        else
-        {
-            return """{"error":"Укажи user_id или username"}""";
-        }
-
+        var member = ChatMemberLookup.Find(chatAuthors, doc.RootElement, out var error);
         if (member == null)
         {
-            return JsonSerializer.Serialize(new
-            {
-                error = $"В чате нет участника «{(object?)userId ?? username}». Не подставляй профиль другого человека, уточни у собеседника"
-            }, JsonOptions);
+            return error!;
         }
 
         _logger.LogInformation("Reading profile of user {UserId} (@{Username}) in chat {ChatId}", member.UserId, member.Username, _chatId);
@@ -134,14 +96,12 @@ public class UserProfileChatTool : IChatTool
     {
         try
         {
-            var photos = await _telegramBotClient.GetUserProfilePhotos(userId, limit: 1, cancellationToken: cancellationToken);
-            var fileId = photos.Photos.FirstOrDefault()?.MaxBy(x => x.FileSize)?.FileId;
-            if (string.IsNullOrEmpty(fileId))
+            var fileData = await ChatMemberLookup.DownloadAvatarAsync(_telegramBotClient, userId, cancellationToken);
+            if (fileData == null)
             {
                 return null;
             }
 
-            var fileData = await _telegramBotClient.DownloadFileAsync(fileId, cancellationToken);
             return await _aiService.CompleteChatAsync(
             [
                 new UserChatMessage(
