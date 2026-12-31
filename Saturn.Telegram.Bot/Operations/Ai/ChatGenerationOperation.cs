@@ -27,7 +27,13 @@ namespace Saturn.Bot.Service.Operations.Ai;
 [ChatOnly("иди общайся в чат, хитрый пидарас")]
 public class ChatGenerationOperation : IOperation
 {
-    private static readonly string[] DayNames = ["воскресенье", "понедельник", "вторник", "среда", "четверг", "пятница", "суббота"];
+    private static readonly string[] DayNames =
+        ["воскресенье", "понедельник", "вторник", "среда", "четверг", "пятница", "суббота"];
+
+    // «напомню», «поставил напоминание», «напоминание поставлено/установлено»
+    private static readonly Regex ReminderPromiseRegex = new(
+        @"напомню|постав\w*\s+напоминани|напоминани\w*\s+(постав|установ)",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private readonly ITelegramBotClient _telegramBotClient;
     private readonly IAiService _aiService;
@@ -91,12 +97,23 @@ public class ChatGenerationOperation : IOperation
 
         var toolContext = new ChatToolContext(msg, request, images);
         var tools = _tools.Concat(_chatToolFactory.Create(toolContext)).ToList();
-        
+
         _logger.LogInformation("Chat generation context: agent {Agent}, sender {Sender}, images {ImageCount}",
             chatEntity.AiAgent?.Name ?? "none", senderName, images.Count);
-        
+
         var aiResult = await _telegramBotClient.WithChatActionAsync(msg.Chat, ChatAction.Typing,
             () => _aiService.CompleteChatAsync(messages, tools, cancellationToken), cancellationToken);
+
+        if (ClaimsReminderWithoutTool(aiResult))
+        {
+            _logger.LogWarning("Answer promises a reminder without calling set_reminder, retrying: {Text}",
+                aiResult.Text);
+            messages.Add(new AssistantChatMessage(aiResult.Text));
+            messages.Add(new SystemChatMessage(PromptLibrary.Get("Chat/ReminderNotSet")));
+            var retryResult = await _telegramBotClient.WithChatActionAsync(msg.Chat, ChatAction.Typing,
+                () => _aiService.CompleteChatAsync(messages, tools, cancellationToken), cancellationToken);
+            aiResult = retryResult with { ToolCalls = aiResult.ToolCalls.Union(retryResult.ToolCalls).ToList() };
+        }
 
         var result = StripMarkdown(aiResult.Text);
         if (string.IsNullOrWhiteSpace(result))
@@ -114,6 +131,9 @@ public class ChatGenerationOperation : IOperation
             new ReplyParameters { MessageId = msg.Id }, cancellationToken: cancellationToken);
         await _saveMessageService.SaveMessageAsync(reply, aiResult.ToolCalls);
     }
+
+    private static bool ClaimsReminderWithoutTool(AiChatResult aiResult) =>
+        !aiResult.ToolCalls.Contains("set_reminder") && ReminderPromiseRegex.IsMatch(aiResult.Text);
 
     private string ExtractRequest(Message msg) =>
         (msg.Text ?? msg.Caption)!.ToLower()
@@ -190,7 +210,8 @@ public class ChatGenerationOperation : IOperation
         }
     }
 
-    private static void AddRequest(List<ChatMessage> messages, string request, string senderName, IReadOnlyList<byte[]> images)
+    private static void AddRequest(List<ChatMessage> messages, string request, string senderName,
+        IReadOnlyList<byte[]> images)
     {
         var requestText = WithSender(senderName, request);
         if (images.Count == 0)
@@ -219,7 +240,7 @@ public class ChatGenerationOperation : IOperation
     }
 
     [return: NotNullIfNotNull(nameof(text))]
-    private static string? WithSender(string senderName, string? text) => 
+    private static string? WithSender(string senderName, string? text) =>
         string.IsNullOrEmpty(senderName) ? text : $"[{senderName}]: {text}";
 
     private async Task<IReadOnlyList<byte[]>> DownloadImagesAsync(Message msg, CancellationToken cancellationToken)
@@ -236,7 +257,7 @@ public class ChatGenerationOperation : IOperation
 
         return images;
     }
-    
+
     private static string GetCurrentDateTimeNote()
     {
         ReminderFormatting.TryGetTimeZone(ReminderFormatting.DefaultTimeZone, out var timeZone);
@@ -252,7 +273,7 @@ public class ChatGenerationOperation : IOperation
             utcOffset = $"{(offset < TimeSpan.Zero ? "-" : "+")}{offset:hh\\:mm}"
         });
     }
-    
+
     private static string? GetToolCallsNote(string? aiToolCalls)
     {
         if (aiToolCalls == null)
