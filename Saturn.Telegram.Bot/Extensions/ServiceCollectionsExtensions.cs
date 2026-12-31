@@ -106,6 +106,7 @@ public static class ServiceCollectionsExtensions
             .AddSingleton<IChatTool, WikipediaChatTool>()
             .AddSingleton<IChatTool, NewsChatTool>()
             .AddSingleton<IAiService, AiService>()
+            .AddSingleton<RecapService>()
             .AddSingleton<AtlasCloudCostLogger>()
             .AddSingleton<IGenerationProgressService, GenerationProgressService>()
             .AddSingleton<IChatCachedRepository, ChatCachedRepository>()
