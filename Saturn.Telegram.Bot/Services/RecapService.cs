@@ -35,9 +35,16 @@ public class RecapService(IDbContextFactory<SaturnContext> contextFactory, IAiSe
         return true;
     }
 
+    private static DateTime ToMoscowTime(DateTime timestamp)
+    {
+        // Npgsql's legacy timestamp mode returns local time for timestamptz.
+        var utc = timestamp.Kind == DateTimeKind.Local ? timestamp.ToUniversalTime() : timestamp;
+        return TimeZoneInfo.ConvertTimeFromUtc(utc, Moscow);
+    }
+
     public async Task<string?> CreateAsync(Message request, int? month, Action<string> status, CancellationToken token)
     {
-        var now = TimeZoneInfo.ConvertTimeFromUtc(request.Date, Moscow);
+        var now = ToMoscowTime(request.Date);
         var period = month.HasValue ? $"{Russian.GetMonthName(month.Value)} {now.Year}" : $"{now.Year} год";
         var notes = new List<string>();
         for (var m = month ?? 1; m <= (month ?? now.Month); m++)
@@ -90,7 +97,7 @@ public class RecapService(IDbContextFactory<SaturnContext> contextFactory, IAiSe
 
         return Pack(messages.Where(x => !TryParseCommand(x.Text, out _)).Select(x =>
         {
-            var date = TimeZoneInfo.ConvertTimeFromUtc(x.MessageDate, Moscow);
+            var date = ToMoscowTime(x.MessageDate);
             var author = string.IsNullOrEmpty(x.Username) ? x.FirstName : "@" + x.Username;
             return $"{date:dd.MM HH:mm} {author}: {x.Text}";
         }));
